@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function updateIconUI(button, isEnabled, onTitle, offTitle) {
         button.title = isEnabled ? onTitle : offTitle;
+        button.setAttribute('aria-checked', String(isEnabled));
         isEnabled ? button.classList.remove('muted') : button.classList.add('muted');
     }
 
@@ -146,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function() {
         minInput.value = threshold.min;
         minInput.placeholder = 'Min';
         const separator = document.createElement('span');
-        separator.textContent = '-';
+        separator.textContent = '\u2013';
         const maxInput = document.createElement('input');
         maxInput.type = 'number';
         maxInput.className = 'threshold-max';
@@ -160,8 +161,10 @@ document.addEventListener('DOMContentLoaded', function() {
         changeBtn.className = 'change-btn btn-secondary';
         changeBtn.textContent = 'Upload';
         const deleteBtn = document.createElement('button');
-        deleteBtn.className = 'btn-secondary';
-        deleteBtn.textContent = 'X';
+        deleteBtn.className = 'btn-icon';
+        deleteBtn.setAttribute('aria-label', 'Remove range');
+        deleteBtn.title = 'Remove range';
+        deleteBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         [minInput, maxInput, soundSelect].forEach(el => {
             el.addEventListener('input', () => validateAllRows(thresholdList, saveBtn));
             el.addEventListener('change', () => validateAllRows(thresholdList, saveBtn));
@@ -174,12 +177,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const labelsDiv = document.createElement('div');
         labelsDiv.className = 'threshold-labels';
         const minLabel = document.createElement('span');
-        minLabel.textContent = 'MIN';
+        minLabel.textContent = 'Min';
         const sepLabel = document.createElement('span');
         const maxLabel = document.createElement('span');
-        maxLabel.textContent = 'MAX';
+        maxLabel.textContent = 'Max';
         const soundLabel = document.createElement('span');
-        soundLabel.textContent = 'SELECT SOUND';
+        soundLabel.textContent = 'Sound';
         const changeLabel = document.createElement('span');
         const deleteLabel = document.createElement('span');
         labelsDiv.append(minLabel, sepLabel, maxLabel, soundLabel, changeLabel, deleteLabel);
@@ -208,7 +211,7 @@ document.addEventListener('DOMContentLoaded', function() {
         minInput.value = threshold.min;
         minInput.placeholder = 'Min';
         const separator = document.createElement('span');
-        separator.textContent = '-';
+        separator.textContent = '\u2013';
         const maxInput = document.createElement('input');
         maxInput.type = 'number';
         maxInput.className = 'threshold-max';
@@ -225,8 +228,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         if (threshold.amount) amountSelect.value = threshold.amount;
         const deleteBtn = document.createElement('button');
-        deleteBtn.className = 'btn-secondary';
-        deleteBtn.textContent = 'X';
+        deleteBtn.className = 'btn-icon';
+        deleteBtn.setAttribute('aria-label', 'Remove range');
+        deleteBtn.title = 'Remove range';
+        deleteBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         [minInput, maxInput, amountSelect].forEach(el => {
             el.addEventListener('input', () => validateAllRows(confettiThresholdList, saveConfettiBtn));
             el.addEventListener('change', () => validateAllRows(confettiThresholdList, saveConfettiBtn));
@@ -238,12 +243,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const labelsDiv = document.createElement('div');
         labelsDiv.className = 'confetti-threshold-labels';
         const minLabel = document.createElement('span');
-        minLabel.textContent = 'MIN';
+        minLabel.textContent = 'Min';
         const sepLabel = document.createElement('span');
         const maxLabel = document.createElement('span');
-        maxLabel.textContent = 'MAX';
+        maxLabel.textContent = 'Max';
         const amountLabel = document.createElement('span');
-        amountLabel.textContent = 'INTENSITY';
+        amountLabel.textContent = 'Intensity';
         const deleteLabel = document.createElement('span');
         labelsDiv.append(minLabel, sepLabel, maxLabel, amountLabel, deleteLabel);
         const inputsDiv = document.createElement('div');
@@ -254,17 +259,25 @@ document.addEventListener('DOMContentLoaded', function() {
         return wrapper;
     }
 
+    function showUploadError(soundSelect, message) {
+        const wrapper = soundSelect.closest('.threshold-item-wrapper');
+        if (wrapper) setError(wrapper, message, 'sound');
+    }
+
     function handleUpload(soundSelect) {
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
-        fileInput.accept = 'audio/mpeg';
+        fileInput.accept = '.mp3,audio/mpeg';
         fileInput.style.display = 'none';
         document.body.appendChild(fileInput);
         fileInput.onchange = (e) => {
             const file = e.target.files[0];
             document.body.removeChild(fileInput);
             if (!file) return;
-            if (file.type !== 'audio/mpeg') return alert('Please select an MP3 file.');
+            const isMp3 = file.type === 'audio/mpeg' || file.type === 'audio/mp3' || /\.mp3$/i.test(file.name);
+            if (!isMp3) return showUploadError(soundSelect, 'Choose an MP3 file.');
+            // sounds are stored as text in extension storage, which is small
+            if (file.size > 3 * 1024 * 1024) return showUploadError(soundSelect, 'That sound is too big. Choose an MP3 under 3 MB.');
             const reader = new FileReader();
             reader.onload = (event) => {
                 const newSound = {
@@ -277,10 +290,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     chrome.storage.local.set({
                         customSounds
                     }, () => {
+                        if (chrome.runtime.lastError) {
+                            showUploadError(soundSelect, 'There\u2019s no room to save that sound. Remove one or choose a shorter MP3.');
+                            return;
+                        }
                         audioFiles.push(newSound);
                         document.querySelectorAll('.sound-select').forEach(s => populateSelect(s));
                         soundSelect.value = newSound.value;
-                        validateAllRows(thresholdList, saveBtn);
+                        // let the row's own list re-check itself
+                        soundSelect.dispatchEvent(new Event('change'));
                     });
                 });
             };
@@ -324,11 +342,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }, () => {
             renderThresholds(newThresholds);
             const originalText = saveBtn.textContent;
-            saveBtn.textContent = 'Saved!';
-            saveBtn.style.backgroundColor = '#28a745';
+            saveBtn.textContent = 'Saved';
+            saveBtn.classList.add('is-saved');
             setTimeout(() => {
                 saveBtn.textContent = originalText;
-                saveBtn.style.backgroundColor = '';
+                saveBtn.classList.remove('is-saved');
             }, 1500);
         });
     });
@@ -347,11 +365,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }, () => {
             renderConfettiThresholds(newThresholds);
             const originalText = saveConfettiBtn.textContent;
-            saveConfettiBtn.textContent = 'Saved!';
-            saveConfettiBtn.style.backgroundColor = '#28a745';
+            saveConfettiBtn.textContent = 'Saved';
+            saveConfettiBtn.classList.add('is-saved');
             setTimeout(() => {
                 saveConfettiBtn.textContent = originalText;
-                saveConfettiBtn.style.backgroundColor = '';
+                saveConfettiBtn.classList.remove('is-saved');
             }, 1500);
         });
     });
@@ -359,9 +377,10 @@ document.addEventListener('DOMContentLoaded', function() {
     clearDataBtn.addEventListener('click', () => {
         if (clearDataBtn.classList.contains('is-confirming')) {
             chrome.storage.local.clear(() => {
-                statusDiv.textContent = 'Data cleared. Please refresh the page.';
+                refreshSettings();
+                statusDiv.textContent = 'Settings erased. Refresh the page.';
                 statusDiv.className = 'status warning';
-                clearDataBtn.textContent = 'Clear';
+                clearDataBtn.textContent = 'Erase';
                 clearDataBtn.classList.remove('is-confirming');
 
                 clearInterval(statusInterval);
@@ -371,15 +390,15 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         } else {
             clearDataBtn.classList.add('is-confirming');
-            clearDataBtn.textContent = 'Are you sure?';
+            clearDataBtn.textContent = 'Erase everything?';
             const timeoutId = setTimeout(() => {
                 clearDataBtn.classList.remove('is-confirming');
-                clearDataBtn.textContent = 'Clear';
+                clearDataBtn.textContent = 'Erase';
             }, 3000);
             clearDataBtn.addEventListener('blur', () => {
                 clearTimeout(timeoutId);
                 clearDataBtn.classList.remove('is-confirming');
-                clearDataBtn.textContent = 'Clear';
+                clearDataBtn.textContent = 'Erase';
             }, {
                 once: true
             });
@@ -439,6 +458,16 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // after an erase, show what the extension will now use: the defaults
+    function refreshSettings() {
+        updateIconUI(soundBtn, true, 'Mute sound effects', 'Unmute sound effects');
+        updateIconUI(confettiBtn, true, 'Disable confetti', 'Enable confetti');
+        updateIconUI(persistenceBtn, true, 'Disable score persistence', 'Enable score persistence');
+        audioFiles = [];
+        loadSoundsAndInitialize();
+        initializeConfettiThresholds();
+    }
+
     function loadSoundsAndInitialize() {
         fetch('../audio/index.json').then(r => r.json()).then(defaultSounds => {
             audioFiles = defaultSounds.audioFiles.map(f => ({
@@ -458,34 +487,64 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // the score sites this extension runs on
+    const SCORE_SITE = /^https?:\/\/([a-z0-9-]+\.)*act\.org\//;
+    let statusRequest = 0;
+
+    function setStatus(text, state) {
+        statusDiv.textContent = text;
+        statusDiv.className = `status ${state}`;
+        if (state !== 'active') [showAllBtn, hideAllBtn].forEach(b => b.disabled = true);
+    }
+
+    // Ask the page's script how many scores it is hiding. Safari sometimes
+    // never answers a tab where the script isn't running, so give up after a
+    // moment and say why instead of waiting forever.
     function updateStatus() {
-        addBtn.disabled = false;
+        const request = ++statusRequest;
         chrome.tabs.query({
             active: true,
             currentWindow: true
         }, function(tabs) {
-            if (!tabs[0] || !tabs[0].id) {
-                statusDiv.textContent = 'Cannot access tab';
-                statusDiv.className = 'status inactive';
-                [showAllBtn, hideAllBtn].forEach(b => b.disabled = true);
+            const tab = tabs && tabs[0];
+            if (!tab || !tab.id) {
+                setStatus('Can\u2019t read this tab', 'inactive');
                 return;
             }
-            chrome.tabs.sendMessage(tabs[0].id, {
+
+            let answered = false;
+            const noAnswer = () => {
+                if (answered || request !== statusRequest) return;
+                answered = true;
+                if (tab.url && SCORE_SITE.test(tab.url)) {
+                    // the page was open before the extension started
+                    setStatus('Reload this page to start hiding scores', 'warning');
+                } else if (tab.url) {
+                    setStatus('Open your MyACT score page to use this', 'inactive');
+                } else {
+                    // without access to the site the browser hides its address
+                    setStatus('Open your MyACT score page. Already there? Allow ACT Score Hider on it, then reload.', 'inactive');
+                }
+            };
+            const timer = setTimeout(noAnswer, 1500);
+
+            chrome.tabs.sendMessage(tab.id, {
                 action: 'getStatus'
             }, function(response) {
-                if (chrome.runtime.lastError) {
-                    statusDiv.textContent = 'Not on ACT website';
-                    statusDiv.className = 'status inactive';
-                    [showAllBtn, hideAllBtn].forEach(b => b.disabled = true);
+                clearTimeout(timer);
+                if (chrome.runtime.lastError || !response) {
+                    noAnswer();
                     return;
                 }
-                if (response) {
-                    statusDiv.textContent = 'Extension active';
-                    statusDiv.className = 'status active';
-                    showAllBtn.disabled = response.hiddenCount === 0;
-                    hideAllBtn.disabled = response.visibleCount === 0;
-                    if (response.totalCount === 0) statusDiv.textContent = 'No scores found on page';
+                if (answered || request !== statusRequest) return;
+                answered = true;
+                if (response.totalCount === 0) {
+                    setStatus('No scores found on this page', 'inactive');
+                    return;
                 }
+                setStatus('Active on this page', 'active');
+                showAllBtn.disabled = response.hiddenCount === 0;
+                hideAllBtn.disabled = response.visibleCount === 0;
             });
         });
     }
@@ -513,14 +572,15 @@ document.addEventListener('DOMContentLoaded', function() {
     setupToggleButton(persistenceBtn, 'persistenceEnabled', (isEnabled) => updateIconUI(persistenceBtn, isEnabled, 'Disable score persistence', 'Enable score persistence'));
 
     [audioSettingsHeader, confettiSettingsHeader, storageSettingsHeader].forEach(header => {
-        header.addEventListener('click', () => {
-            const content = header.nextElementSibling;
-            header.classList.toggle('expanded');
-            if (content.style.maxHeight && content.style.maxHeight !== '0px') {
-                content.style.maxHeight = '0px';
-            } else {
-                content.style.maxHeight = content.scrollHeight + "px";
+        header.addEventListener('keydown', (e) => {
+            if (e.target === header && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                header.click();
             }
+        });
+        header.addEventListener('click', () => {
+            header.classList.toggle('expanded');
+            header.setAttribute('aria-expanded', String(header.classList.contains('expanded')));
         });
     });
 

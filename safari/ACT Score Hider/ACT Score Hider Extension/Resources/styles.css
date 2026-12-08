@@ -1,0 +1,144 @@
+/*
+ * ACT Score Hider: page styles
+ *
+ * MyACT draws scores in SVG. A hidden score circle turns into a solid ink
+ * disc (its colour would show your level); bare numbers in charts become an
+ * ink smear; bars and the percentile person line disappear until revealed.
+ */
+
+/* score circles */
+svg .sat-disc {
+    fill: #171a20 !important;
+    stroke: #171a20 !important;
+    cursor: pointer !important;
+}
+
+svg .sat-disc:hover {
+    fill: #2e3541 !important;
+    stroke: #2e3541 !important;
+}
+
+svg .sat-disc:focus-visible {
+    outline: none;
+    stroke: #0e7a63 !important;
+    stroke-width: 4px !important;
+}
+
+svg text.sat-on-disc {
+    fill: transparent !important;
+    pointer-events: none;
+}
+
+/* the "?" drawn over a hidden number (a copy of its <text>, see addMark) */
+svg text.sat-mark {
+    display: none;
+}
+
+svg text.sat-mark.sat-mark-shown {
+    display: inline !important;
+    fill: #f6f7f8 !important;
+    stroke: none !important;
+    filter: none !important;
+    cursor: pointer !important;
+}
+
+/* a bare number (rank, percentage) becomes an ink block the size of the
+   number; the filter (added by content.js) floods the text's own box */
+svg text.sat-blob {
+    filter: url(#sat-ink) !important;
+    cursor: pointer !important;
+}
+
+svg text.sat-blob:hover {
+    filter: url(#sat-ink-hover) !important;
+}
+
+/* bars, scale fills and the person line show where the score falls */
+svg.sat-concealed .section-foreground,
+g.sat-concealed > use {
+    visibility: hidden !important;
+}
+
+svg.sat-concealed,
+g.sat-concealed {
+    cursor: pointer !important;
+}
+
+/* revealing fades the ink back into the page's own colours; hiding is
+   instant, so a number never fades out in view */
+svg [data-sat-key]:not(.sat-disc):not(.sat-on-disc):not(.sat-blob) {
+    transition: fill 0.4s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* numbers in page text, like "(8/8)" */
+.sat-hidden {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    /* ink, with a "?" in the middle like the extension's icon */
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18'%3E%3Cpath d='M3 5.3C3 3.3 4.4 2 6.1 2c1.8 0 3.1 1.2 3.1 2.9 0 1.4-.8 2.1-1.8 2.8-.9.6-1.3 1.2-1.3 2.4v.9' fill='none' stroke='%23f6f7f8' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='6.1' cy='15' r='1.4' fill='%23f6f7f8'/%3E%3C/svg%3E") center / auto 0.68em no-repeat, #171a20 !important;
+    background-origin: content-box !important;
+    background-clip: content-box !important;
+    border-radius: 0.14em !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.sat-hidden:hover {
+    background-color: #2e3541 !important;
+}
+
+/* a lone digit (Writing domains) gets a block wide enough to click */
+.sat-cell {
+    display: inline-block !important;
+    min-width: 2.4ch;
+    margin-block: 1px;
+    text-align: center;
+}
+
+.sat-wipe {
+    background-image: linear-gradient(#171a20, #171a20);
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-clip: content-box;
+    background-size: 0% 100%;
+    animation: satScoreWipe 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes satScoreWipe {
+    from {
+        background-size: 100% 100%;
+    }
+    to {
+        background-size: 0% 100%;
+    }
+}
+
+/* messages that give a level away wait for their score */
+.sat-veiled {
+    position: relative !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    user-select: none !important;
+}
+
+.sat-veiled::after {
+    content: attr(data-sat-hint);
+    position: absolute;
+    inset: 0;
+    text-align: inherit;
+    color: #5f6672;
+    -webkit-text-fill-color: #5f6672;
+    font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sat-wipe {
+        animation: none;
+    }
+
+    svg [data-sat-key]:not(.sat-disc):not(.sat-on-disc):not(.sat-blob) {
+        transition: none;
+    }
+}
